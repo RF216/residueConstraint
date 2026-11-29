@@ -1,0 +1,175 @@
+---
+title: "residueConstraint"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{residueConstraint}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+## Introduction
+
+`residueConstraint` measures how intolerant individual amino-acid residues of a
+human protein are to missense variation, taking the **3D structure** into
+account. For a residue of interest, the package:
+
+1. finds its structural *contact set*: all residues whose C-beta atom lies
+   within a distance cutoff (default 8 angstroms) in the AlphaFold model;
+2. counts the unique missense variants observed in that contact set in gnomAD;
+3. simulates how many missense variants would be expected in the contact set,
+   given the gene's MANE Select transcript and a trinucleotide mutation-rate
+   model;
+4. reports a **z-score** (negative = fewer variants than expected, i.e.
+   constrained) and a **p-value** for the depletion.
+
+This tutorial walks through each exported function using FAT10
+(gene `UBD`) as the example protein.
+
+## Installation
+
+```{r install, eval = FALSE}
+install.packages("devtools")
+devtools::install_github("bcb410-2026/Ryan_Fu",
+                         build_vignettes = TRUE)
+library("residueConstraint")
+```
+
+To list the package contents and open this tutorial:
+
+```{r browse, eval = FALSE}
+ls("package:residueConstraint")
+browseVignettes("residueConstraint")
+```
+
+```{r load, eval = TRUE}
+library(residueConstraint)
+```
+
+## Overview of functions
+
+| Function | Purpose |
+|---|---|
+| `contactSet()` | Residues in structural contact with a residue of interest |
+| `residueConstraint()` | Missense constraint z-score for one residue |
+| `residueConstraintSignificance()` | p-value for missense depletion at one residue |
+| `fullStructuralConstraint()` | z-score and adjusted p-value for every residue |
+| `getClinvarVariants()` | ClinVar variants at a residue |
+| `visualizeConstraint()` | Colour the 3D structure by constraint |
+
+All functions take a human HGNC gene symbol. Data are downloaded on demand, so
+an internet connection is required. The code chunks below are shown but not
+run when the vignette is built, because they depend on live web services.
+
+## Tutorial
+
+### 1. Find the contact set of a residue
+
+```{r contact}
+contacts <- contactSet(gene = "UBD", resnum = 25)
+head(contacts)
+nrow(contacts)
+```
+
+The `dist_A` column gives the C-beta distance (angstroms) to residue 25. The
+cutoff and the minimum AlphaFold confidence (pLDDT) can be changed:
+
+```{r contact-strict}
+strict <- contactSet(gene = "UBD", resnum = 25, cutoff = 8, min_pLDDT = 50)
+nrow(strict)
+```
+
+Residues that are missing from the model or fall below `min_pLDDT` cause an
+informative error.
+
+### 2. Calculate a constraint z-score
+
+```{r zscore}
+z <- residueConstraint(gene = "UBD", resnum = 25)
+z
+```
+
+Interpret the score as follows:
+
+* **z < 0**: fewer missense variants observed than expected, suggesting
+  purifying selection (constraint). More negative = stronger constraint.
+* **z near 0**: variation is about as expected.
+* **z > 0**: more variation than expected.
+
+The expected count comes from a simulation, so the value varies slightly
+between runs.
+
+### 3. Test whether the depletion is significant
+
+```{r pvalue}
+p <- residueConstraintSignificance(gene = "UBD", resnum = 25)
+p
+```
+
+This is a one-sided binomial p-value for depletion of missense variants in the
+contact set. Small values indicate significant constraint.
+
+### 4. Score every residue of a protein
+
+`fullStructuralConstraint()` downloads the structure, variants and transcript
+once, then scores every confident residue. P-values are corrected for multiple
+testing with the Benjamini-Hochberg method. This can take several minutes, so
+the chunk below is not evaluated when the vignette is built.
+
+```{r full, eval = FALSE}
+allResidues <- fullStructuralConstraint(gene = "UBD")
+head(allResidues)
+
+# Residues that remain significant after correction
+allResidues[allResidues$p_adj < 0.05, ]
+```
+
+### 5. Look up ClinVar variants at a residue
+
+```{r clinvar, eval = FALSE}
+clinvar <- getClinvarVariants(gene = "BRCA1", resnum = 1699)
+clinvar[, c("protein_change", "clinical_significance")]
+```
+
+This function retrieves every ClinVar record for the gene, so it can be slow
+for genes with many records.
+
+### 6. Visualise constraint on the structure
+
+`visualizeConstraint()` needs the suggested package `r3dmol` and the output
+of `fullStructuralConstraint()` (or any data frame with columns `resnum` and
+`z`). Residues are coloured red (constrained) through white to blue.
+
+```{r viz, eval = FALSE}
+visualizeConstraint(gene = "UBD", results = allResidues, z_limit = 3)
+```
+
+## Package References
+
+Jumper, J., et al. (2021). Highly accurate protein structure prediction with
+AlphaFold. *Nature* 596, 583-589.
+[Link](https://doi.org/10.1038/s41586-021-03819-2)
+
+Karczewski, K. J., et al. (2020). The mutational constraint spectrum
+quantified from variation in 141,456 humans. *Nature* 581, 434-443.
+[Link](https://doi.org/10.1038/s41586-020-2308-7)
+
+Li, B., Roden, D. M. and Capra, J. A. (2022). The 3D mutational constraint on
+amino acid sites in the human proteome. *Nature Communications* 13, 3273.
+[Link](https://doi.org/10.1038/s41467-022-30936-x)
+
+Landrum, M. J., et al. (2018). ClinVar: improving access to variant
+interpretations and supporting evidence. *Nucleic Acids Research* 46,
+D1062-D1067. [Link](https://doi.org/10.1093/nar/gkx1153)
+
+## Acknowledgements
+
+This package was developed as part of an assessment for BCB410H: Applied
+Bioinformatics at the University of Toronto, Toronto, Canada.
+
+```{r session-info, eval = TRUE}
+sessionInfo()
+```

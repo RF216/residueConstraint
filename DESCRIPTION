@@ -1,0 +1,35 @@
+Package: residueConstraint
+Type: Package
+Title: Calculate Structural Constraint Scores for Proteins
+Version: 0.1.0
+Authors@R:
+    person("Ryan", "Fu", email = "ry.fu@mail.utoronto.ca",
+           role = c("aut", "cre"))
+Description: Takes a human gene symbol and assigns structural constraint
+    scores to the residues of the encoded protein, using the method and
+    workflow of Li et al. (2022) <doi:10.1038/s41467-022-30936-x>. A
+    structural constraint score reflects how evolutionarily constrained a
+    residue is, that is, how often variation appears at that site and in its
+    3D neighbourhood. These scores can help infer whether missense variants
+    at a site are likely to be pathogenic or benign, with more constrained
+    residues more likely to be pathogenic.
+License: MIT + file LICENSE
+URL: https://github.com/bcb410-2026/Ryan_Fu
+BugReports: https://github.com/bcb410-2026/Ryan_Fu/issues
+Encoding: UTF-8
+Config/roxygen2/version: 8.0.0
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+Imports:
+    httr,
+    jsonlite,
+    bio3d,
+    rentrez,
+    xml2,
+    stats,
+    utils
+Suggests:
+    r3dmol,
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
