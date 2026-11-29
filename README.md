@@ -46,7 +46,7 @@ To install the latest version of the package:
 ``` r
 install.packages("devtools")
 library("devtools")
-devtools::install_github("bcb410-2026/Ryan_Fu", build_vignettes = TRUE)
+devtools::install_github("RF216/residueConstraint", build_vignettes = TRUE)
 library("residueConstraint")
 ```
 
